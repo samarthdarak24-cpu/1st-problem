@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Camera, Upload, ScanLine, Leaf, Bug, Trash2, Sprout, Ruler, Download, RefreshCw, AlertCircle } from 'lucide-react';
-import { detectImage, detectBase64, checkHealth } from '../lib/api';
-import type { DetectionResponse } from '../lib/types';
+import { detectImage, detectBase64, checkHealth } from '../../lib/api';
+import type { DetectionResponse } from '../../lib/types';
 
 const CLASS_THEME: Record<string, { color: string; bg: string; label: string; icon: React.ElementType }> = {
   healthy: { color: '#10B981', bg: 'rgba(16,185,129,0.12)', label: 'Healthy', icon: Leaf },
