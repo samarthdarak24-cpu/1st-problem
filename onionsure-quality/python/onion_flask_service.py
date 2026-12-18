@@ -30,11 +30,15 @@ import numpy as np
 from pathlib import Path
 from datetime import datetime
 
-from flask import Flask, request, jsonify, Response
+from flask import Flask, request, jsonify, Response, send_from_directory
 from flask_cors import CORS
 from PIL import Image
 import cv2
-from ultralytics import YOLO
+
+try:
+    from ultralytics import YOLO
+except Exception:  # optional: demo mode works with the simulated fallback
+    YOLO = None
 
 # ==========================================================================
 # CONFIGURATION
@@ -810,11 +814,33 @@ def camera_frame():
 
 
 # ==========================================================================
+# FRONTEND (single-port deployment)
+# ==========================================================================
+
+WEB_DIR = BASE_DIR.parent / "web-static"
+
+
+@app.route("/", defaults={"path": ""})
+@app.route("/<path:path>")
+def serve_frontend(path):
+    if path.startswith("api/"):
+        return jsonify({"success": False, "error": "Not found"}), 404
+    candidate = (WEB_DIR / path).resolve()
+    if path and candidate.is_file() and WEB_DIR.resolve() in candidate.parents:
+        return send_from_directory(WEB_DIR, path)
+    index = WEB_DIR / "index.html"
+    if index.exists():
+        return send_from_directory(WEB_DIR, "index.html")
+    return jsonify({"success": False, "error": "Frontend not built"}), 404
+
+
+# ==========================================================================
 # MAIN
 # ==========================================================================
 
 if __name__ == "__main__":
-    print("\n  Starting OnionSure YOLO Flask Service on port 5000...")
+    port = int(os.environ.get("PORT", "5000"))
+    print(f"\n  Starting OnionSure Flask Service on port {port}...")
     print("  Endpoints:")
     print("    GET  /api/health")
     print("    POST /api/detect            (multipart file upload)")
@@ -830,4 +856,4 @@ if __name__ == "__main__":
     # the 'error' state and a later /api/camera/start will retry.
     threading.Thread(target=_open_camera_worker, daemon=True).start()
 
-    app.run(host="0.0.0.0", port=5000, debug=False, threaded=True)
+    app.run(host="0.0.0.0", port=port, debug=False, threaded=True)
